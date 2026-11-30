@@ -1,5 +1,6 @@
+
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import jwt, JWTError
 from sqlalchemy.orm import Session
 
@@ -9,11 +10,10 @@ from app.models import Usuario
 SECRET_KEY = "estudamais"
 ALGORITHM = "HS256"
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
-
+security = HTTPBearer()
 
 def get_usuario_logado(
-    token: str = Depends(oauth2_scheme),
+    credenciais: HTTPAuthorizationCredentials = Depends(security),
     db: Session = Depends(get_db)
 ):
     erro = HTTPException(
@@ -23,12 +23,8 @@ def get_usuario_logado(
     )
 
     try:
-        dados = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
-        )
-
+        token = credenciais.credentials
+        dados = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         email = dados.get("sub")
 
         if email is None:
